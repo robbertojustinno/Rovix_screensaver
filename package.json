@@ -1,0 +1,47 @@
+{
+  "name": "rovix-guardian-cosmos-audio-multitela",
+  "version": "1.0.0",
+  "description": "ROVIX Guardian Core com áudio e suporte automático a múltiplos monitores",
+  "main": "main.js",
+  "author": "Rovix Automation - Roberto Justino",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron . /s",
+    "preview": "electron . /p",
+    "build:portable": "electron-builder --win portable",
+    "build:setup": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "br.com.rovixautomation.guardiancore.cosmos",
+    "productName": "ROVIX Guardian Core",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "html_app/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": ["portable"],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "ROVIX_Guardian_Core.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "ROVIX_Guardian_Core_Setup.exe",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ROVIX Guardian Core"
+    }
+  }
+}

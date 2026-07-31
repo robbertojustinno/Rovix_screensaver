@@ -1,0 +1,28 @@
+ROVIX COSMOS ENGINE V0.9.1 — CORREÇÃO DE INICIALIZAÇÃO
+
+CORREÇÃO PRINCIPAL
+A versão anterior usava JavaScript ES Modules. Alguns navegadores bloqueiam
+módulos quando o index.html é aberto diretamente pelo endereço file://.
+Isso fazia a tela de inicialização permanecer preta.
+
+A versão 0.9.1:
+- funciona abrindo diretamente o index.html;
+- possui fallback automático para remover a tela de boot;
+- inclui inicializador com servidor local automático;
+- mantém HUD, cometas, meteoros, anomalias e telemetria.
+
+COMO EXECUTAR
+1. Extraia o ZIP.
+2. Execute INICIAR_ROVIX_COSMOS.bat.
+3. O navegador abrirá automaticamente.
+4. Mantenha a janela preta do servidor aberta durante o uso.
+5. Ctrl+C encerra o servidor.
+6. Ctrl+Shift+Q encerra o Guardian.
+
+www.rovixautomation.com.br - Roberto Justino
+
+ÁUDIO INTEGRADO
+- Arquivo: assets\audio\guardian_audio.mp4
+- Reprodução automática em loop.
+- Volume inicial configurado em 35%.
+- O iniciador abre Edge/Chrome com autoplay permitido quando disponível.

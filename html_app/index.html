@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ROVIX COSMOS Engine V0.9.2</title>
+  <link rel="stylesheet" href="src/hud/hud.css">
+</head>
+<body>
+  <audio id="guardian-audio" preload="auto" autoplay loop playsinline>
+    <source src="assets/audio/guardian_audio.mp4" type="audio/mp4">
+  </audio>
+
+  <div id="app">
+    <div id="scene">
+      <div id="space-bg"></div>
+      <canvas id="space-canvas"></canvas>
+      <canvas id="effects-canvas"></canvas>
+      <div id="scene-shade"></div>
+    </div>
+
+    <div id="hud">
+      <header class="topbar">
+        <div class="brand">ROVIX<span>GUARDIAN CORE</span></div>
+        <div class="top-status"><b>SISTEMAS</b><span>ONLINE</span></div>
+        <div class="top-status"><b>SENSORES</b><span>ATIVOS</span></div>
+        <div class="top-status"><b>COMUNICAÇÃO</b><span>ESTÁVEL</span></div>
+        <div class="top-status"><b>BANCO DE DADOS</b><span>SINCRONIZADO</span></div>
+        <div class="clock"><b id="clock">00:00:00</b><span id="date">--</span></div>
+      </header>
+
+      <aside class="side left">
+        <section class="panel guardian-status">
+          <h3>STATUS DO GUARDIAN</h3>
+          <div class="radar"><i></i></div>
+          <div class="monitor-label">MONITORAMENTO <strong id="monitor-mode">ATIVO</strong></div>
+        </section>
+
+        <section class="panel metric">
+          <h3>COBERTURA DO SISTEMA</h3>
+          <strong id="coverage">100%</strong>
+          <div class="bar"><i style="width:100%"></i></div>
+        </section>
+
+        <section class="panel metric">
+          <h3>INTEGRIDADE</h3>
+          <strong id="integrity">98.7%</strong>
+          <canvas id="wave-canvas"></canvas>
+        </section>
+
+        <section class="panel metric">
+          <h3>ENERGIA DO NÚCLEO</h3>
+          <strong id="energy">97.3%</strong>
+          <div class="bar"><i id="energy-bar" style="width:97.3%"></i></div>
+        </section>
+
+        <section class="panel event-log-panel">
+          <h3>REGISTRO DE EVENTOS</h3>
+          <div id="event-log"></div>
+        </section>
+      </aside>
+
+      <aside class="side right">
+        <section class="panel orbital-map-panel">
+          <h3>MAPA ORBITAL 3D</h3>
+          <canvas id="orbital-map"></canvas>
+        </section>
+
+        <section class="panel tracked-panel">
+          <h3>OBJETOS RASTREADOS</h3>
+          <div class="row"><span>PLANETAS</span><b>08</b></div>
+          <div class="row"><span>SATÉLITES</span><b id="satellites">36</b></div>
+          <div class="row"><span>ASTEROIDES</span><b id="asteroids">2847</b></div>
+          <div class="row"><span>COMETAS</span><b id="comets">07</b></div>
+          <div class="row"><span>DETRITOS</span><b id="debris">152</b></div>
+          <div class="row alert-row"><span>ANOMALIAS</span><b id="anomalies">00</b></div>
+        </section>
+
+        <section class="panel conditions-panel">
+          <h3>CONDIÇÕES ESPACIAIS</h3>
+          <div class="row"><span>RADIAÇÃO CÓSMICA</span><b id="radiation">BAIXA</b></div>
+          <div class="row"><span>VENTO SOLAR</span><b id="solar-wind">CALMO</b></div>
+          <div class="row"><span>CAMPO MAGNÉTICO</span><b id="magnetic-field">ESTÁVEL</b></div>
+          <div class="row"><span>TEMPESTADE SOLAR</span><b id="solar-storm">INATIVA</b></div>
+        </section>
+
+        <section class="panel active-anomalies-panel">
+          <h3>ANOMALIAS ATIVAS</h3>
+          <div id="active-anomalies"></div>
+        </section>
+      </aside>
+
+      <div id="target-layer"></div>
+
+      <section id="main-alert" class="main-alert hidden">
+        <strong id="main-alert-title">ALERTA — ANOMALIA DETECTADA</strong>
+        <span id="main-alert-subtitle">MONITORAMENTO EM ANDAMENTO</span>
+      </section>
+
+      <section class="protocol-strip">
+        <div class="protocol-current">PROTOCOLO ATUAL<strong id="protocol-code">001</strong></div>
+        <div class="protocol active"><b>001</b><span>MONITORAMENTO<br>ATIVO</span></div>
+        <div class="protocol"><b>002</b><span>ESCANEAMENTO<br>PROFUNDO</span></div>
+        <div class="protocol"><b>003</b><span>OBJETO NÃO<br>CATALOGADO</span></div>
+        <div class="protocol"><b>004</b><span>ANÁLISE DE<br>TRAJETÓRIA</span></div>
+        <div class="protocol"><b>005</b><span>INTERCEPTAÇÃO<br>ORBITAL</span></div>
+        <div class="protocol"><b>006</b><span>RISCO<br>NEUTRALIZADO</span></div>
+        <div class="protocol"><b>007</b><span>RETORNO AO<br>MONITORAMENTO</span></div>
+      </section>
+
+      <footer>
+        <span>GUARDIAN CORE OS · VERSÃO 0.9.2</span>
+        <strong id="guardian-message">MONITORANDO ESPAÇO PROFUNDO...</strong>
+        <span>www.rovixautomation.com.br - Roberto Justino</span>
+      </footer>
+    </div>
+
+    <div id="boot">
+      <div class="boot-content">
+        <h1>ROVIX</h1>
+        <p>GUARDIAN CORE · DEEP SPACE ENGINE</p>
+        <div class="loader"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  
+
+<script>
+const SETTINGS = {
+  version: "0.9.2",
+  anomalyIntervalMin: 7000,
+  anomalyIntervalMax: 13000,
+  cometIntervalMin: 1400,
+  cometIntervalMax: 3200,
+  maxComets: 10,
+  maxMeteors: 12,
+  eventLogLimit: 10,
+  backgroundImage: "assets/images/cosmos_reference.png"
+};
+</script>
+
+<script>
+const EVENT_CATALOG = [
+  {
+    type: "gravitational",
+    title: "ANOMALIA GRAVITACIONAL",
+    level: "CRÍTICO",
+    color: "red",
+    details: ["GRAVIDADE: 312%", "RISCO: ALTO", "SETOR: G-COR 7"]
+  },
+  {
+    type: "radiation",
+    title: "ANOMALIA DE RADIAÇÃO",
+    level: "ELEVADO",
+    color: "red",
+    details: ["RADIAÇÃO: 428%", "ZONA: SOLAR NORTE", "RISCO: CRÍTICO"]
+  },
+  {
+    type: "unknown",
+    title: "OBJETO NÃO CATALOGADO",
+    level: "DESCONHECIDO",
+    color: "red",
+    details: ["ASSINATURA DESCONHECIDA", "CLASSE: HOSTIL?", "DISTÂNCIA: 3.7 KM"]
+  },
+  {
+    type: "debris",
+    title: "DETRITOS ESPACIAIS",
+    level: "ALTO",
+    color: "amber",
+    details: ["CONCENTRAÇÃO ALTA", "RISCO DE COLISÃO: 67%", "ÓRBITA BAIXA"]
+  },
+  {
+    type: "comet",
+    title: "COMETA ALFA-7",
+    level: "TRAJETÓRIA ATIVA",
+    color: "amber",
+    details: ["VELOCIDADE: 89.7 KM/S", "ETA: 00:12:46", "RISCO: MÉDIO"]
+  },
+  {
+    type: "satellite",
+    title: "SATÉLITE NÃO CATALOGADO",
+    level: "ÓRBITA IRREGULAR",
+    color: "cyan",
+    details: ["ID: SG-9821", "DISTÂNCIA: 1.284 KM", "ORIGEM: DESCONHECIDA"]
+  },
+  {
+    type: "signal",
+    title: "SINAL DESCONHECIDO",
+    level: "ORIGEM INCERTA",
+    color: "amber",
+    details: ["FORÇA: 73.4%", "FREQUÊNCIA VARIÁVEL", "DECODIFICAÇÃO ATIVA"]
+  }
+];
+
+class SpaceEngine {
+  constructor({ settings }) {
+    this.settings = settings;
+    this.canvas = document.getElementById("space-canvas");
+    this.effects = document.getElementById("effects-canvas");
+    this.ctx = this.canvas.getContext("2d");
+    this.fx = this.effects.getContext("2d");
+    this.width = innerWidth;
+    this.height = innerHeight;
+    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.stars = [];
+    this.comets = [];
+    this.meteors = [];
+    this.dust = [];
+    this.highlights = new Map();
+    this.lastCometSpawn = 0;
+    this.lastMeteorSpawn = 0;
+    this.nextCometDelay = this.random(settings.cometIntervalMin, settings.cometIntervalMax);
+    this.frame = this.frame.bind(this);
+  }
+
+  init() {
+    document.getElementById("space-bg").style.backgroundImage = `url("${this.settings.backgroundImage}")`;
+    this.resize();
+    addEventListener("resize", () => this.resize());
+    requestAnimationFrame(this.frame);
+  }
+
+  resize() {
+    this.width = innerWidth;
+    this.height = innerHeight;
+    this.dpr = Math.min(devicePixelRatio || 1, 2);
+
+    for (const canvas of [this.canvas, this.effects]) {
+      canvas.width = this.width * this.dpr;
+      canvas.height = this.height * this.dpr;
+      canvas.style.width = `${this.width}px`;
+      canvas.style.height = `${this.height}px`;
+    }
+
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.fx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    this.stars = Array.from({ length: 360 }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      r: Math.random() * 1.6 + 0.2,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.04 + 0.01
+    }));
+
+    this.dust = Array.from({ length: 180 }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: (Math.random() - 0.5) * 0.06,
+      r: Math.random() * 2 + 0.2,
+      alpha: Math.random() * 0.10 + 0.02
+    }));
+  }
+
+  frame(time) {
+    this.ctx.clearRect(0, 0, this.width, this.height);
+    this.fx.clearRect(0, 0, this.width, this.height);
+
+    this.drawStars(time);
+    this.drawDust();
+    this.spawnObjects(time);
+    this.drawComets();
+    this.drawMeteors();
+    this.drawHighlights(time);
+
+    requestAnimationFrame(this.frame);
+  }
+
+  drawStars(time) {
+    for (const star of this.stars) {
+      star.x += star.speed;
+      if (star.x > this.width) star.x = 0;
+
+      const twinkle = 0.5 + 0.5 * Math.sin(time * 0.001 + star.phase);
+      this.ctx.fillStyle = `rgba(215,245,255,${0.15 + twinkle * 0.55})`;
+      this.ctx.beginPath();
+      this.ctx.arc(star.x, star.y, star.r * twinkle, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+  }
+
+  drawDust() {
+    for (const p of this.dust) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = this.width;
+      if (p.x > this.width) p.x = 0;
+      if (p.y < 0) p.y = this.height;
+      if (p.y > this.height) p.y = 0;
+
+      this.ctx.fillStyle = `rgba(80,210,255,${p.alpha})`;
+      this.ctx.beginPath();
+      this.ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+  }
+
+  spawnObjects(time) {
+    if (time - this.lastCometSpawn > this.nextCometDelay && this.comets.length < this.settings.maxComets) {
+      this.comets.push({
+        x: -280,
+        y: this.random(this.height * 0.08, this.height * 0.72),
+        vx: this.random(7, 12),
+        vy: this.random(0.2, 1.3),
+        color: Math.random() > 0.5 ? "cyan" : "violet"
+      });
+      this.lastCometSpawn = time;
+      this.nextCometDelay = this.random(this.settings.cometIntervalMin, this.settings.cometIntervalMax);
+    }
+
+    if (time - this.lastMeteorSpawn > this.random(1800, 3200) && this.meteors.length < this.settings.maxMeteors) {
+      this.meteors.push({
+        x: this.random(this.width * 0.25, this.width),
+        y: -40,
+        vx: this.random(-8, -4),
+        vy: this.random(7, 12),
+        life: 0,
+        maxLife: this.random(80, 150)
+      });
+      this.lastMeteorSpawn = time;
+    }
+  }
+
+  drawComets() {
+    for (const comet of this.comets) {
+      comet.x += comet.vx;
+      comet.y += comet.vy;
+
+      const length = 260;
+      const gradient = this.fx.createLinearGradient(comet.x - length, comet.y - 28, comet.x, comet.y);
+      gradient.addColorStop(0, "rgba(70,200,255,0)");
+      gradient.addColorStop(0.65, comet.color === "cyan" ? "rgba(90,225,255,.30)" : "rgba(180,90,255,.28)");
+      gradient.addColorStop(1, "rgba(255,255,255,.98)");
+
+      this.fx.strokeStyle = gradient;
+      this.fx.lineWidth = 3;
+      this.fx.beginPath();
+      this.fx.moveTo(comet.x - length, comet.y - 28);
+      this.fx.lineTo(comet.x, comet.y);
+      this.fx.stroke();
+
+      this.fx.shadowColor = comet.color === "cyan" ? "#7fefff" : "#d17cff";
+      this.fx.shadowBlur = 18;
+      this.fx.fillStyle = "#fff";
+      this.fx.beginPath();
+      this.fx.arc(comet.x, comet.y, 3.2, 0, Math.PI * 2);
+      this.fx.fill();
+      this.fx.shadowBlur = 0;
+    }
+
+    this.comets = this.comets.filter(c => c.x < this.width + 320 && c.y < this.height + 180);
+  }
+
+  drawMeteors() {
+    for (const meteor of this.meteors) {
+      meteor.x += meteor.vx;
+      meteor.y += meteor.vy;
+      meteor.life += 1;
+
+      const gradient = this.fx.createLinearGradient(
+        meteor.x - meteor.vx * 12,
+        meteor.y - meteor.vy * 12,
+        meteor.x,
+        meteor.y
+      );
+      gradient.addColorStop(0, "rgba(255,150,70,0)");
+      gradient.addColorStop(1, "rgba(255,238,175,.95)");
+
+      this.fx.strokeStyle = gradient;
+      this.fx.lineWidth = 2;
+      this.fx.beginPath();
+      this.fx.moveTo(meteor.x - meteor.vx * 12, meteor.y - meteor.vy * 12);
+      this.fx.lineTo(meteor.x, meteor.y);
+      this.fx.stroke();
+    }
+
+    this.meteors = this.meteors.filter(m => (
+      m.life < m.maxLife &&
+      m.y < this.height + 100 &&
+      m.x > -100
+    ));
+  }
+
+  highlightAnomaly(event) {
+    this.highlights.set(event.id, { ...event, start: performance.now() });
+  }
+
+  removeHighlight(id) {
+    this.highlights.delete(id);
+  }
+
+  drawHighlights(time) {
+    for (const event of this.highlights.values()) {
+      const x = this.width * event.x / 100;
+      const y = this.height * event.y / 100;
+      const pulse = 1 + Math.sin(time * 0.008) * 0.18;
+      const color = event.color === "red" ? "255,60,80" : event.color === "amber" ? "255,190,60" : "50,220,255";
+
+      this.fx.strokeStyle = `rgba(${color},.88)`;
+      this.fx.lineWidth = 1.5;
+
+      for (let i = 1; i <= 3; i++) {
+        this.fx.beginPath();
+        this.fx.arc(x, y, (14 + i * 11) * pulse, 0, Math.PI * 2);
+        this.fx.stroke();
+      }
+
+      this.fx.beginPath();
+      this.fx.moveTo(x - 58, y);
+      this.fx.lineTo(x + 58, y);
+      this.fx.moveTo(x, y - 58);
+      this.fx.lineTo(x, y + 58);
+      this.fx.stroke();
+
+      this.fx.fillStyle = `rgba(${color},.96)`;
+      this.fx.beginPath();
+      this.fx.arc(x, y, 4.5, 0, Math.PI * 2);
+      this.fx.fill();
+    }
+  }
+
+  random(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+}
+
+class HudManager {
+  constructor({ settings }) {
+    this.settings = settings;
+    this.log = [];
+    this.anomalyCards = new Map();
+    this.protocolCells = [...document.querySelectorAll(".protocol")];
+  }
+
+  init() {
+    this.startClock();
+    this.startTelemetry();
+    this.startOrbitalMap();
+    this.startWaveform();
+    this.addLog("Sistema iniciado", "normal");
+    this.addLog("Sensores orbitais online", "normal");
+    this.addLog("Varredura espacial iniciada", "cyan");
+    this.addLog("Todos os sistemas nominais", "normal");
+  }
+
+  showAnomaly(event) {
+    const card = document.createElement("article");
+    card.className = `target-card ${event.color}`;
+    card.style.left = `${event.x}%`;
+    card.style.top = `${event.y}%`;
+    card.innerHTML = `
+      <strong>${event.title}</strong>
+      <span>${event.level}</span>
+      ${event.details.map(item => `<small>${item}</small>`).join("")}
+    `;
+    document.getElementById("target-layer").appendChild(card);
+    this.anomalyCards.set(event.id, card);
+
+    const activeItem = document.createElement("div");
+    activeItem.id = `active-${event.id}`;
+    activeItem.className = `active-item ${event.color}`;
+    activeItem.textContent = event.title;
+    document.getElementById("active-anomalies").appendChild(activeItem);
+
+    this.addLog(`${event.title} — ${event.level}`, event.color);
+    document.getElementById("guardian-message").textContent = `${event.title}: ANALISANDO...`;
+    this.setProtocol(event.type === "unknown" ? 2 : 3);
+  }
+
+  resolveAnomaly(event) {
+    const card = this.anomalyCards.get(event.id);
+    if (card) {
+      card.classList.add("resolving");
+      setTimeout(() => card.remove(), 700);
+      this.anomalyCards.delete(event.id);
+    }
+
+    document.getElementById(`active-${event.id}`)?.remove();
+    this.addLog(`${event.title} — TRAJETÓRIA ESTABILIZADA`, "green");
+    document.getElementById("guardian-message").textContent = "RETORNANDO AO MONITORAMENTO...";
+    this.setProtocol(6);
+    setTimeout(() => this.setProtocol(0), 4000);
+  }
+
+  setCriticalState(count) {
+    const anomalies = document.getElementById("anomalies");
+    const mainAlert = document.getElementById("main-alert");
+    const mode = document.getElementById("monitor-mode");
+
+    anomalies.textContent = String(count).padStart(2, "0");
+
+    if (count > 0) {
+      mainAlert.classList.remove("hidden");
+      mode.textContent = count >= 3 ? "ALERTA MÁXIMO" : "ANALISANDO";
+      document.getElementById("radiation").textContent = count >= 2 ? "ALTA" : "ELEVADA";
+      document.getElementById("solar-wind").textContent = count >= 3 ? "INTENSO" : "VARIÁVEL";
+      document.getElementById("magnetic-field").textContent = count >= 3 ? "INSTÁVEL" : "OSCILANDO";
+      document.getElementById("solar-storm").textContent = count >= 4 ? "ATIVA" : "EM OBSERVAÇÃO";
+    } else {
+      mainAlert.classList.add("hidden");
+      mode.textContent = "ATIVO";
+      document.getElementById("radiation").textContent = "BAIXA";
+      document.getElementById("solar-wind").textContent = "CALMO";
+      document.getElementById("magnetic-field").textContent = "ESTÁVEL";
+      document.getElementById("solar-storm").textContent = "INATIVA";
+      document.getElementById("guardian-message").textContent = "MONITORANDO ESPAÇO PROFUNDO...";
+    }
+  }
+
+  setProtocol(index) {
+    this.protocolCells.forEach((cell, i) => cell.classList.toggle("active", i === index));
+    document.getElementById("protocol-code").textContent = String(index + 1).padStart(3, "0");
+  }
+
+  addLog(text, color = "normal") {
+    const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+    this.log.unshift({ time, text, color });
+    this.log = this.log.slice(0, this.settings.eventLogLimit);
+
+    document.getElementById("event-log").innerHTML = this.log.map(item => `
+      <div class="log-item ${item.color}">
+        <time>${item.time}</time>
+        <span>${item.text}</span>
+      </div>
+    `).join("");
+  }
+
+  startClock() {
+    const update = () => {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("pt-BR", { hour12: false });
+      document.getElementById("date").textContent = now.toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      }).toUpperCase();
+    };
+    update();
+    setInterval(update, 1000);
+  }
+
+  startTelemetry() {
+    setInterval(() => {
+      const energy = (96.7 + Math.random() * 2.4).toFixed(1);
+      document.getElementById("energy").textContent = `${energy}%`;
+      document.getElementById("energy-bar").style.width = `${energy}%`;
+      document.getElementById("integrity").textContent = `${(97.5 + Math.random() * 1.8).toFixed(1)}%`;
+      document.getElementById("satellites").textContent = 34 + Math.floor(Math.random() * 5);
+      document.getElementById("asteroids").textContent = 2835 + Math.floor(Math.random() * 28);
+      document.getElementById("comets").textContent = String(7 + Math.floor(Math.random() * 5)).padStart(2, "0");
+      document.getElementById("debris").textContent = 148 + Math.floor(Math.random() * 12);
+    }, 1800);
+  }
+
+  startWaveform() {
+    const canvas = document.getElementById("wave-canvas");
+    const ctx = canvas.getContext("2d");
+    let phase = 0;
+
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.strokeStyle = "#32f29c";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+
+      for (let x = 0; x < rect.width; x += 3) {
+        const y = rect.height / 2
+          + Math.sin(x * 0.10 + phase) * 5
+          + Math.sin(x * 0.031 + phase * 1.6) * 4
+          + (Math.random() - 0.5) * 3;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+
+      ctx.stroke();
+      phase += 0.11;
+      requestAnimationFrame(draw);
+    };
+
+    draw();
+  }
+
+  startOrbitalMap() {
+    const canvas = document.getElementById("orbital-map");
+    const ctx = canvas.getContext("2d");
+    let phase = 0;
+
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+
+      ctx.strokeStyle = "rgba(50,210,255,.24)";
+      ctx.lineWidth = 1;
+
+      for (let r = 18; r < Math.min(rect.width, rect.height) * 0.48; r += 15) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#fff";
+      ctx.shadowColor = "#ffb74a";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      for (let i = 0; i < 18; i++) {
+        const r = 25 + (i % 7) * 15;
+        const a = phase * (0.22 + (i % 4) * 0.07) + i * 0.79;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r * 0.42;
+        ctx.fillStyle = i % 6 === 0 ? "#ff4d66" : "#6ce7ff";
+        ctx.beginPath();
+        ctx.arc(x, y, i % 6 === 0 ? 2.3 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      phase += 0.012;
+      requestAnimationFrame(draw);
+    };
+
+    draw();
+  }
+}
+
+class AnomalyManager {
+  constructor({ hud, scene, settings }) {
+    this.hud = hud;
+    this.scene = scene;
+    this.settings = settings;
+    this.active = [];
+    this.timer = null;
+  }
+
+  start() {
+    this.scheduleNext();
+  }
+
+  scheduleNext() {
+    const delay = this.random(this.settings.anomalyIntervalMin, this.settings.anomalyIntervalMax);
+    this.timer = setTimeout(() => {
+      this.spawn();
+      this.scheduleNext();
+    }, delay);
+  }
+
+  spawn() {
+    const template = EVENT_CATALOG[Math.floor(Math.random() * EVENT_CATALOG.length)];
+    const event = {
+      ...template,
+      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+      x: this.random(26, 74),
+      y: this.random(18, 72),
+      createdAt: Date.now()
+    };
+
+    this.active.push(event);
+    this.hud.showAnomaly(event);
+    this.scene.highlightAnomaly(event);
+    this.hud.setCriticalState(this.active.length);
+
+    setTimeout(() => this.resolve(event.id), this.random(9000, 15000));
+  }
+
+  resolve(id) {
+    const event = this.active.find(item => item.id === id);
+    if (!event) return;
+
+    this.active = this.active.filter(item => item.id !== id);
+    this.hud.resolveAnomaly(event);
+    this.scene.removeHighlight(id);
+    this.hud.setCriticalState(this.active.length);
+  }
+
+  random(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+}
+
+const hud = new HudManager({ settings: SETTINGS });
+const scene = new SpaceEngine({ settings: SETTINGS });
+const anomalies = new AnomalyManager({ hud, scene, settings: SETTINGS });
+
+hud.init();
+scene.init();
+
+setTimeout(() => {
+  document.getElementById("boot").classList.add("hide");
+  anomalies.start();
+}, 3200);
+
+setTimeout(() => document.getElementById("boot")?.remove(), 5000);
+
+document.addEventListener("dblclick", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+
+const guardianChannel = new BroadcastChannel("rovix-guardian-core");
+
+function closeGuardianScreen() {
+  document.body.innerHTML = "";
+  document.body.style.background = "#000";
+  setTimeout(() => window.close(), 100);
+}
+
+guardianChannel.addEventListener("message", event => {
+  if (event.data === "close") closeGuardianScreen();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "q") {
+    guardianChannel.postMessage("close");
+    closeGuardianScreen();
+  }
+});
+
+</script>
+
+<script>
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    const boot = document.getElementById("boot");
+    if (boot) {
+      boot.classList.add("hide");
+      setTimeout(() => boot.remove(), 1200);
+    }
+  }, 4200);
+});
+window.addEventListener("error", (e) => {
+  console.error("ROVIX COSMOS:", e.message);
+  const boot = document.getElementById("boot");
+  if (boot) {
+    boot.classList.add("hide");
+    setTimeout(() => boot.remove(), 800);
+  }
+});
+</script>
+
+<script>
+(() => {
+  const audio = document.getElementById("guardian-audio");
+  if (!audio) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const screenIndex = Number(params.get("screen") || "0");
+
+  // Em múltiplos monitores, somente a tela principal reproduz o áudio,
+  // evitando eco ou duplicação sonora.
+  if (screenIndex !== 0) {
+    audio.muted = true;
+    audio.pause();
+    return;
+  }
+
+  audio.volume = 0.35;
+  audio.loop = true;
+
+  const startAudio = () => {
+    audio.play().catch(() => {});
+  };
+
+  // Tenta iniciar automaticamente. Caso o navegador bloqueie o autoplay,
+  // o primeiro clique ou tecla inicia o áudio imediatamente.
+  window.addEventListener("load", startAudio, { once: true });
+  document.addEventListener("click", startAudio, { once: true });
+  document.addEventListener("keydown", startAudio, { once: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) startAudio();
+  });
+})();
+</script>
+
+</body>
+</html>

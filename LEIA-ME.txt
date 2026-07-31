@@ -1,0 +1,12 @@
+ROVIX GUARDIAN CORE — ÁUDIO + MÚLTIPLOS MONITORES
+
+1. Execute 01_TESTAR.bat para testar.
+2. O programa abre uma janela em tela cheia em cada monitor detectado.
+3. O áudio toca somente na tela principal, em loop, com volume definido no HTML.
+4. Para sair: Ctrl + Shift + Q.
+5. Execute 02_GERAR_EXE.bat para gerar o executável portátil.
+6. Execute 04_CRIAR_SCR_DO_EXE.bat para criar uma cópia .scr.
+
+Esta versão não usa localhost, Python, servidor HTTP nem PowerShell.
+O Node.js/npm é necessário somente para testar e gerar o executável.
+Depois de gerado, o EXE/SCR funciona sem Node.js.
