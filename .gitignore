@@ -1,0 +1,39 @@
+# Dependências
+node_modules/
+
+# Compilações
+dist/
+build/
+release/
+out/
+
+# Electron Builder
+builder-debug.yml
+builder-effective-config.yaml
+latest.yml
+
+# Instaladores
+*.exe
+*.msi
+*.scr
+*.zip
+*.7z
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sistema
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# VS Code
+.vscode/
+
+# Variáveis
+.env
